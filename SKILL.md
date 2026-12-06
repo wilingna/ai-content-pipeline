@@ -11,36 +11,39 @@ description: 一人公司AI内容生产流水线。当用户想要搭建多Agent
 | 编号 | 角色 | 模型 | 职责 |
 |------|------|------|------|
 | 1号 | 趋势情报官 | Perplexity Sonar | 分析传播潜力，找热点角度和用户痛点 |
-| 2号 | 选题总监 | GPT-5.4 | 基于情报输出结构化选题卡 |
-| 3号 | 结构架构师 | Claude Sonnet 4.6 | 把选题拆成视频骨架 |
-| 4号 | 脚本工程师 | Claude Sonnet 4.6 | 把骨架扩写成完整口播稿 |
-| 5号 | 情绪导演 | GPT-5.4 | 把能读的稿改成想看的稿 |
+| 2号 | 选题总监 | GPT Sol（最新版） | 基于情报输出结构化选题卡 |
+| 3号 | 结构架构师 | Claude Sonnet（最新版） | 把选题拆成视频骨架 |
+| 4号 | 脚本工程师 | Claude Sonnet（最新版） | 把骨架扩写成完整口播稿 |
+| 5号 | 节奏编辑 | GPT Sol（最新版） | 开头 3 秒给结果，删铺垫和废话 |
 | 6号 | AI编辑部 | Claude+Gemini+GPT三方 | 三方质检，打分，自动退回重写 |
-| 7号 | 发布总监 | Claude Sonnet 4.6 | 改写成四平台差异化物料 |
+| 7号 | 发布总监 | Claude Sonnet（最新版） | 改写成四平台差异化物料 |
 ## 快速开始
 ### 安装
 ```bash
-git clone https://github.com/wilingna/flux-content-pipeline
-cd flux-content-pipeline
-pip install openai
+git clone https://github.com/wilingna/ai-content-pipeline
+cd ai-content-pipeline
+pip install -r requirements.txt
 cp .env.template .env
 # 编辑 .env，填入 OPENROUTER_API_KEY
 ```
 ### 运行
 ```bash
-python3 main.py "你的选题方向"
+python3 main.py   # 选题方向在 user_profile.json 的 content_niche 里设置
 ```
 ## 模型配置
-在 `.env` 里按需替换任意Agent的模型，不改代码：OPENROUTER_API_KEY=sk-or-...
+在 `.env` 里按需替换任意Agent的模型，不改代码。默认使用 OpenRouter 的"最新版别名"（`~厂商/系列-latest`），新模型发布后自动跟进：
+```
 TREND_MODEL=perplexity/sonar
-TOPIC_MODEL=openai/gpt-5.4
-STRUCTURE_MODEL=anthropic/claude-sonnet-4.6
-SCRIPT_MODEL=anthropic/claude-sonnet-4.6
-EMOTION_MODEL=openai/gpt-5.4
-REVIEW_EDITOR_MODEL=anthropic/claude-sonnet-4.6
-REVIEW_CRITIC_MODEL=google/gemini-3.1-pro-preview
-REVIEW_FINAL_MODEL=openai/gpt-5.4-mini
-PUBLISH_MODEL=anthropic/claude-sonnet-4.6
+TOPIC_MODEL=~openai/gpt-sol-latest
+STRUCTURE_MODEL=~anthropic/claude-sonnet-latest
+SCRIPT_MODEL=~anthropic/claude-sonnet-latest
+EMOTION_MODEL=~openai/gpt-sol-latest
+REVIEW_EDITOR_MODEL=~anthropic/claude-sonnet-latest
+REVIEW_CRITIC_MODEL=~google/gemini-pro-latest
+REVIEW_FINAL_MODEL=~openai/gpt-luna-latest
+PUBLISH_MODEL=~anthropic/claude-sonnet-latest
+```
+已有 .env 的话，运行 `python scripts/update_models.py` 一键更新（保留你的 key）。
 ## 真Agent vs 伪Agent
 | | 伪Agent | 真Agent（FLUX） |
 |---|---|---|
