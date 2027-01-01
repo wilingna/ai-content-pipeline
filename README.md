@@ -63,7 +63,7 @@ FLUX runs on your computer. Your key stays in `.env`. Your profile and the draft
 
 - If the last rewrite still falls short, FLUX says so and gives it to you anyway. Read before you post
 - It doesn't publish for you
-- The output and the interface are in Chinese
+- It writes in Chinese, for four Chinese platforms. The interface is in English
 
 ---
 

@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FLUX · 内容流水线</title>
+<title>FLUX</title>
 <style>
   :root {
     --bg: #f6f4ef; --panel: #ffffff; --ink: #1d1c1a; --muted: #6f6a62; --line: #e4e0d8;
@@ -25,6 +25,8 @@
   .brand span { color: var(--accent); }
   .sub { color: var(--muted); font-size: 13px; }
   .spacer { flex: 1; }
+  html:not(.ready) body { visibility: hidden; }
+  nav { white-space: nowrap; } nav a { color: var(--muted); text-decoration: none; } nav a.on { color: var(--ink); font-weight: 600; }
   button { font: inherit; border: 1px solid var(--line); background: var(--panel); color: var(--ink);
     border-radius: 8px; padding: 7px 14px; cursor: pointer; }
   button:hover { border-color: var(--muted); }
@@ -116,8 +118,9 @@
 </head>
 <body>
 <header>
-  <div><div class="brand">⚡ FLUX <span>·</span> 内容流水线</div><div class="sub">一个写，一个审，代码把关</div></div>
+  <div><div class="brand">⚡ FLUX</div><div class="sub">一个写，一个审，代码把关</div></div>
   <div class="spacer"></div>
+  <nav class="sub"><a href="?lang=en" data-lang="en">English</a> · <a href="?lang=zh" data-lang="zh">中文</a></nav>
   <span id="keyPill" class="pill">检查配置…</span>
   <button id="profileBtn">创作者档案</button>
   <button id="startBtn" class="primary">开始新一轮</button>
@@ -128,7 +131,7 @@
 </div>
 
 <dialog id="profileDlg">
-  <h3 style="margin-top:0">创作者档案 <span class="sub">user_profile.json</span></h3>
+  <h3 style="margin-top:0"><span>创作者档案</span> <span class="sub">user_profile.json</span></h3>
   <textarea id="profileText" spellcheck="false"></textarea>
   <div class="row"><span id="profileErr" class="sub" style="color:var(--bad)"></span>
     <button id="profileCancel">取消</button><button id="profileSave" class="primary">保存</button></div>
@@ -136,6 +139,41 @@
 <div id="toast" class="toast"></div>
 
 <script>
+// English by default, ?lang=zh for Chinese. Only interface text is translated. Drafts stay as written.
+const LANG = new URLSearchParams(location.search).get("lang") === "zh" ? "zh" : "en";
+const EN = {
+  "一个写，一个审，代码把关": "One writes. One checks. Code decides.", "检查配置…": "Checking setup…", "创作者档案": "Your profile", "开始新一轮": "New draft", "运行记录": "Runs",
+  "还没有运行记录。点右上角「开始新一轮」，大约 1–3 分钟出稿。": "Nothing here yet. Press New draft. It takes one to three minutes.", "取消": "Cancel", "保存": "Save",
+  "搜索": "Search", "写稿": "Write", "审稿": "Check", "成稿": "Done", "趋势情报": "Trends", "选题": "Topic", "结构": "Structure", "脚本": "Script", "情绪优化": "Tone", "AI 编辑部": "Editors", "多平台物料": "Posts",
+  "无": "None", "暂无": "None yet", "API key 已配置": "API key set", "未检测到 API key（.env）": "No API key in .env",
+  "完成": "done", "已完成": "done", "失败": "failed", "运行中": "running", "等待": "waiting", "（选题生成中）": "(choosing a topic)", "（未生成选题）": "(no topic)",
+  "第 {0} 稿": "Draft {0}", "最后一稿仍未通过质检，发布前请自己看一遍": "the last draft still fell short, so read it before you post", "运行失败": "The run failed", "模型原始回复已保存到 {0}": "The raw reply is saved in {0}",
+  "搜索结果": "What it found", "候选选题（按热度分排序，满分 10）": "Possible topics, hottest first, out of 10", "热度": "heat", "已选中": "Picked", "受众焦虑": "What people worry about", "蓝海角度": "Angles nobody covers",
+  "受众": "Audience", "核心矛盾": "Tension", "角度": "Angle", "开头钩子": "Opening", "看完能带走": "Payoff", "选择理由": "Why this one",
+  "首帧大字": "First frame", "第 1 句": "Line 1", "第 2 句": "Line 2", "第 3 句": "Line 3", "冲突": "Conflict", "转折": "Turn", "方案": "Answer", "步骤": "Steps", "得到什么": "Payoff", "结论": "Conclusion", "行动": "Call to action",
+  "结构骨架": "Structure", "工具": "Tool", "强项": "Good at", "在组合里负责": "Its job here", "可用事实（来自信源）": "Facts from the sources",
+  "看情绪优化版": "After the tone pass", "看优化前": "Before the tone pass", "复制脚本": "Copy script", "{0} 字": "{0} characters", "情绪改动：": "Tone changes: ",
+  "通过": "Passed", "退回重写": "Sent back", "{0} 字 / 上限 {1}": "{0} characters, limit {1}", "代码硬规则拦截：": "Stopped by the code: ", "重写指令：": "Rewrite note: ",
+  "看完不知道怎么做": "Viewers won’t know what to do", "编造或无法核实": "Made up or can’t be checked", "观众会划走": "Where people leave", "用户会划走": "Where people leave", "海外工具未说明使用条件": "Tools that need an access note",
+  "主编：弱点": "Editor: weak spots", "模糊工具表达": "Vague about tools", "毒舌：哪里无聊": "Critic: boring parts", "哪里像 AI 写的": "Sounds like AI",
+  "开头抓力": "Opening", "信息密度": "Substance", "可应用": "Usable", "架构思路": "Logic", "风格": "Voice",
+  "四个平台的文案": "Posts for four platforms", "封面大字：": "Cover: ", "复制全部": "Copy all", "打开创作中心 ↗": "Open creator page ↗", "小红书": "Xiaohongshu", "视频号": "WeChat Channels", "抖音": "Douyin",
+  "调用与用量": "Calls and cost", "模型": "Model", "输入 tokens": "Tokens in", "输出 tokens": "Tokens out", "秒": "Seconds", "美元": "USD", "合计 {0} 次调用": "{0} calls in total",
+  "已复制": "Copied", "复制失败，请手动选择": "Could not copy. Select the text instead", "已开始，约 1–3 分钟": "Started. One to three minutes", "JSON 格式有误": "That isn’t valid JSON", "档案已保存": "Profile saved", "已有一轮正在运行": "A run is already in progress",
+};
+function tr(s, ...args) {
+  let out = LANG !== "zh" && Object.prototype.hasOwnProperty.call(EN, s) ? EN[s] : String(s).replace(/^必须填写: /, LANG === "zh" ? "$&" : "Please fill in: ");
+  args.forEach((a, i) => { out = out.split("{" + i + "}").join(a); });
+  return out;
+}
+document.documentElement.lang = LANG;
+if (LANG !== "zh") {
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n; (n = walk.nextNode());) if (EN[n.nodeValue.trim()]) n.nodeValue = EN[n.nodeValue.trim()];
+}
+document.querySelectorAll("nav a").forEach(a => a.classList.toggle("on", a.dataset.lang === LANG));
+document.documentElement.classList.add("ready");
+
 const LEAN_STAGES = [["trend", "搜索"], ["script", "写稿"], ["review", "审稿"], ["publish", "成稿"]];
 const FULL_STAGES = [
   ["trend", "趋势情报"], ["topic", "选题"], ["structure", "结构"], ["script", "脚本"],
@@ -158,7 +196,7 @@ function el(tag, attrs = {}, ...kids) {
     else n.setAttribute(k, v);
   }
   for (const k of kids.flat()) if (k !== null && k !== undefined && k !== false)
-    n.append(k instanceof Node ? k : document.createTextNode(String(k)));
+    n.append(k instanceof Node ? k : document.createTextNode(tr(String(k))));
   return n;
 }
 const list = items => {
@@ -167,7 +205,7 @@ const list = items => {
                    : el("div", {class: "sub", style: "margin:0 0 10px"}, "无");
 };
 const card = (num, title, ...body) => el("section", {class: "card"}, el("h2", {}, el("span", {class: "num"}, num), title), ...body);
-function toast(msg) { const t = document.getElementById("toast"); t.textContent = msg; t.classList.add("show"); setTimeout(() => t.classList.remove("show"), 1600); }
+function toast(msg) { const t = document.getElementById("toast"); t.textContent = tr(msg); t.classList.add("show"); setTimeout(() => t.classList.remove("show"), 1600); }
 async function api(path, opts = {}) {
   const r = await fetch(path, {headers: {"Content-Type": "application/json"}, ...opts});
   const body = await r.json().catch(() => ({}));
@@ -179,7 +217,7 @@ async function loadConfig() {
   const c = await api("/api/config");
   const p = document.getElementById("keyPill");
   p.className = "pill " + (c.api_key_set ? "ok" : "no");
-  p.textContent = c.api_key_set ? "API key 已配置" : "未检测到 API key（.env）";
+  p.textContent = c.api_key_set ? tr("API key 已配置") : tr("未检测到 API key（.env）");
   p.title = Object.entries(c.models).map(([k, v]) => `${k} = ${v}`).join("\n");
 }
 
@@ -191,7 +229,7 @@ async function loadRuns(selectId) {
     const label = {done: "完成", failed: "失败", running: "运行中"}[r.state] || r.state;
     box.append(el("button", {class: "run-item" + (r.id === current ? " active" : ""), onclick: () => openRun(r.id)},
       el("div", {class: "t"}, r.topic || (r.state === "running" ? "（选题生成中）" : "（未生成选题）")),
-      el("div", {class: "d"}, r.id + " · " + label)));
+      el("div", {class: "d"}, r.id + " · " + tr(label))));
   }
   if (selectId) openRun(selectId);
   else if (!current && runs.length) openRun(runs[0].id);
@@ -237,10 +275,10 @@ function render(run) {
     el("div", {class: "step " + stepState(k, status)}, el("div", {class: "n"}, i + 1), el("div", {class: "l"}, l)))));
   const attempt = status.attempt || status.attempts;
   m.append(el("div", {class: "runline"},
-    `${run.id} · ${{done: "已完成", failed: "失败", running: "运行中"}[status.state] || "等待"}` +
-    (attempt ? ` · 第 ${attempt} 稿` : "") + (status.action === "rewrite" ? " · 最后一稿仍未通过质检，发布前请自己看一遍" : "")));
+    `${run.id} · ${tr({done: "已完成", failed: "失败", running: "运行中"}[status.state] || "等待")}` +
+    (attempt ? " · " + tr("第 {0} 稿", attempt) : "") + (status.action === "rewrite" ? " · " + tr("最后一稿仍未通过质检，发布前请自己看一遍") : "")));
   if (status.state === "failed") m.append(el("div", {class: "err"}, status.error || "运行失败",
-    status.raw_file ? `\n\n模型原始回复已保存到 runs/${run.id}/${status.raw_file}` : ""));
+    status.raw_file ? "\n\n" + tr("模型原始回复已保存到 {0}", `runs/${run.id}/${status.raw_file}`) : ""));
 
   const trend = files["01_trend"];
   if (trend) m.append(card("01", lean ? "搜索结果" : "趋势情报",
@@ -289,12 +327,12 @@ function render(run) {
     const shown = showOriginal || !emo ? original : emo;
     m.append(card(lean ? "03" : "04–05", "脚本",
       el("div", {class: "tabs"},
-        vs.map(x => el("button", {class: x === v ? "on" : "", onclick: () => { versionTab = x; openRun(current); }}, `第 ${x} 稿`)),
+        vs.map(x => el("button", {class: x === v ? "on" : "", onclick: () => { versionTab = x; openRun(current); }}, tr("第 {0} 稿", x))),
         emo ? el("button", {class: showOriginal ? "on" : "", onclick: () => { showOriginal = !showOriginal; openRun(current); }}, showOriginal ? "看情绪优化版" : "看优化前") : null,
         el("button", {onclick: () => copy((shown && shown.script || "").replace(/\\n/g, "\n"))}, "复制脚本")),
       el("div", {class: "script"}, (shown && shown.script || "").replace(/\\n/g, "\n")),
-      el("div", {class: "meta"}, `${(shown && shown.script || "").length} 字` +
-        (emo && !showOriginal && emo.emotion_changes ? ` · 情绪改动：${emo.emotion_changes.join("；")}` : ""))));
+      el("div", {class: "meta"}, tr("{0} 字", (shown && shown.script || "").length) +
+        (emo && !showOriginal && emo.emotion_changes ? " · " + tr("情绪改动：") + emo.emotion_changes.join("；") : ""))));
   }
 
   const rvs = versions(files, "06_review_v");
@@ -302,14 +340,14 @@ function render(run) {
     const r = files[k], n = k.slice(-1), ed = r.editor_score || {}, cr = r.critic_feedback || {};
     const reasons = (gate || {})[k] || [];
     const passed = r.passed === true && !reasons.length && Number(r.total_score) >= 7;
-    m.append(card(lean ? "04" : "06", `${lean ? "审稿" : "AI 编辑部"} · 第 ${n} 稿`,
+    m.append(card(lean ? "04" : "06", `${tr(lean ? "审稿" : "AI 编辑部")} · ${tr("第 {0} 稿", n)}`,
       el("div", {class: "review-head"},
         el("span", {class: "total"}, r.total_score ?? "?"), el("span", {class: "sub"}, "/ 10"),
         el("span", {class: "pill " + (passed ? "ok" : "no")}, passed ? "通过" : "退回重写"),
         el("span", {class: "sub"}, r.review_summary || ""),
         r.length_check ? el("span", {class: "pill " + (r.length_check.chars > r.length_check.limit * (r.length_check.tolerance || 1.2) ? "no" : "ok")},
-          `${r.length_check.chars} 字 / 上限 ${r.length_check.limit}`) : null),
-      reasons.length ? el("div", {class: "gate"}, "代码硬规则拦截：" + reasons.join("；")) : null,
+          tr("{0} 字 / 上限 {1}", r.length_check.chars, r.length_check.limit)) : null),
+      reasons.length ? el("div", {class: "gate"}, tr("代码硬规则拦截：") + reasons.join("；")) : null,
       el("div", {class: "bars"}, Object.entries(ed.dimension_scores || {}).map(([d, s]) =>
         el("div", {class: "bar"}, el("span", {}, d), el("div", {class: "track"}, el("div", {class: "fill", style: `width:${Math.max(0, Math.min(2, Number(s) || 0)) * 50}%`})), el("span", {class: "sub"}, `${s}/2`)))),
       lean ? el("div", {class: "list"}, [["看完不知道怎么做", cr.vague_tool_issues], ["编造或无法核实", cr.fabricated_claims],
@@ -320,7 +358,7 @@ function render(run) {
         el("div", {class: "list"}, el("h4", {}, "毒舌：哪里无聊"), list(cr.boring_parts), el("h4", {}, "哪里像 AI 写的"), list(cr.ai_sounding), el("h4", {}, "用户会划走"), list(cr.drop_points),
           el("h4", {}, "编造或无法核实"), list(cr.fabricated_claims),
           el("h4", {}, "海外工具未说明使用条件"), list(cr.tool_access_issues))),
-      r.rewrite_instruction && !passed ? el("div", {class: "instr"}, "重写指令：" + r.rewrite_instruction) : null));
+      r.rewrite_instruction && !passed ? el("div", {class: "instr"}, tr("重写指令：") + r.rewrite_instruction) : null));
   }
 
   const pub = files["07_publish"];
@@ -329,7 +367,7 @@ function render(run) {
       const text = [c.title, c.cover_text ? "封面：" + c.cover_text : "", "", c.description, "", (c.tags || []).map(t => "#" + t.replace(/^#/, "")).join(" ")].join("\n");
       return el("div", {class: "plat"},
         el("div", {class: "name"}, name), el("div", {class: "title"}, c.title || ""),
-        c.cover_text ? el("div", {class: "sub"}, "封面大字：" + c.cover_text) : null,
+        c.cover_text ? el("div", {class: "sub"}, tr("封面大字：") + c.cover_text) : null,
         el("div", {class: "desc"}, c.description || ""),
         el("div", {class: "tags"}, (c.tags || []).map(t => el("span", {class: "tag"}, "#" + String(t).replace(/^#/, "")))),
         el("div", {class: "actions"}, el("button", {onclick: () => copy(text)}, "复制全部"),
@@ -343,7 +381,7 @@ function render(run) {
       el("tr", {}, el("th", {}, "#"), el("th", {}, "模型"), el("th", {class: "num"}, "输入 tokens"), el("th", {class: "num"}, "输出 tokens"), el("th", {class: "num"}, "秒"), el("th", {class: "num"}, "美元")),
       usage.log.map((x, i) => el("tr", {}, el("td", {}, i + 1), el("td", {}, x.resolved && x.resolved !== x.model ? `${x.resolved}` : x.model,
         x.resolved && x.resolved !== x.model ? el("div", {class: "sub", style: "font-size:11.5px"}, "via " + x.model) : null), el("td", {class: "num"}, x.prompt_tokens ?? "–"), el("td", {class: "num"}, x.completion_tokens ?? "–"), el("td", {class: "num"}, x.seconds), el("td", {class: "num"}, x.cost == null ? "–" : Number(x.cost).toFixed(3)))),
-      el("tr", {}, el("th", {}, ""), el("th", {}, `合计 ${usage.calls} 次调用`), el("th", {class: "num"}, sum("prompt_tokens")), el("th", {class: "num"}, sum("completion_tokens")), el("th", {class: "num"}, sum("seconds").toFixed(1)), el("th", {class: "num"}, usage.log.some(x => x.cost != null) ? sum("cost").toFixed(3) : "–")))));
+      el("tr", {}, el("th", {}, ""), el("th", {}, tr("合计 {0} 次调用", usage.calls)), el("th", {class: "num"}, sum("prompt_tokens")), el("th", {class: "num"}, sum("completion_tokens")), el("th", {class: "num"}, sum("seconds").toFixed(1)), el("th", {class: "num"}, usage.log.some(x => x.cost != null) ? sum("cost").toFixed(3) : "–")))));
   }
 }
 
@@ -368,9 +406,9 @@ document.getElementById("profileCancel").onclick = () => dlg.close();
 document.getElementById("profileSave").onclick = async () => {
   const errBox = document.getElementById("profileErr");
   let data;
-  try { data = JSON.parse(document.getElementById("profileText").value); } catch { errBox.textContent = "JSON 格式有误"; return; }
+  try { data = JSON.parse(document.getElementById("profileText").value); } catch { errBox.textContent = tr("JSON 格式有误"); return; }
   try { await api("/api/profile", {method: "PUT", body: JSON.stringify(data)}); dlg.close(); toast("档案已保存"); }
-  catch (err) { errBox.textContent = err.message; }
+  catch (err) { errBox.textContent = tr(err.message); }
 };
 
 loadConfig(); loadRuns();

@@ -6,7 +6,7 @@
 
 想每周发点 AI 内容，可光想选题就耗掉一晚上。FLUX 替你找选题、写口播稿，再让另一家公司的模型来挑刺，最后给你小红书、视频号、B 站、抖音四份文案。
 
-![FLUX](docs/web-ui.png)
+![FLUX](docs/web-ui-zh.png)
 
 ## 你会得到
 
@@ -21,7 +21,7 @@ git clone https://github.com/wilingna/ai-content-pipeline
 cd ai-content-pipeline
 pip install -r requirements.txt
 cp .env.template .env          # 填入 OpenRouter Key
-python3 web/app.py             # 打开 http://127.0.0.1:5050
+python3 web/app.py             # 打开 http://127.0.0.1:5050/?lang=zh
 ```
 
 然后点「开始新一轮」。只想看看？`python3 scripts/demo_run.py` 会生成一份示例，不需要 Key，也不花钱。
@@ -43,7 +43,7 @@ python3 web/app.py             # 打开 http://127.0.0.1:5050
 - 开头没抓住人
 - 超出字数 20% 以上
 
-![被退回的一稿](docs/web-ui-review.png)
+![被退回的一稿](docs/web-ui-review-zh.png)
 
 ## 它原来有七个 Agent
 
