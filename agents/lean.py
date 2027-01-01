@@ -1,4 +1,4 @@
-"""The two-agent version: one model writes everything, a different model checks it.
+"""The default pipeline: one model writes everything, a different model checks it.
 
 The search is a tool call, and the pass/fail rules are the same code used by the
 seven-agent version (utils/routers.py), so the two can be compared fairly.

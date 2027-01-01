@@ -1,4 +1,4 @@
-"""The two-agent version and the blind comparison, with every model call faked."""
+"""The default two-agent pipeline and the blind comparison, with every model call faked."""
 import json
 import types
 
@@ -37,7 +37,7 @@ def models(monkeypatch):
 
 def test_lean_run_uses_two_calls_and_two_vendors(models, tmp_path):
     models["writer"], models["checker"] = [WRITER], [OK]
-    r = main.run_pipeline(tmp_path, "x", mode="lean")
+    r = main.run_pipeline(tmp_path, "x")
     assert (r["action"], r["attempts"]) == ("publish", 1)
     assert [m[0] for m in models["models"]] == ["writer", "checker"]
     assert models["models"][0][1].split("/")[0] != models["models"][1][1].split("/")[0]
@@ -49,7 +49,7 @@ def test_lean_run_uses_two_calls_and_two_vendors(models, tmp_path):
 def test_code_gate_overrules_a_lenient_checker(models, tmp_path):
     # The checker says passed, but it also listed a made-up claim: code sends it back.
     models["writer"], models["checker"] = [WRITER, WRITER], [BAD, OK]
-    r = main.run_pipeline(tmp_path, "x", mode="lean")
+    r = main.run_pipeline(tmp_path, "x")
     assert r["attempts"] == 2
     rewrite = models["prompts"][2][1]
     assert BODY in rewrite and "删掉编造的测试" in rewrite and "编造的经历" in rewrite
@@ -57,10 +57,10 @@ def test_code_gate_overrules_a_lenient_checker(models, tmp_path):
 
 def test_writer_retries_once_when_sections_are_missing(models, tmp_path):
     models["writer"], models["checker"] = ["好的，下面是稿子", WRITER], [OK]
-    assert main.run_pipeline(tmp_path, "x", mode="lean")["action"] == "publish"
+    assert main.run_pipeline(tmp_path, "x")["action"] == "publish"
     models["writer"] = ["没有标记", "还是没有"]
     with pytest.raises(all_agents.ModelOutputError):
-        main.run_pipeline(tmp_path, "y", mode="lean")
+        main.run_pipeline(tmp_path, "y")
     assert (tmp_path / "y" / "raw_script.txt").exists()
     assert json.loads((tmp_path / "y" / "usage.json").read_text())["calls"] == 2
 
@@ -68,7 +68,7 @@ def test_writer_retries_once_when_sections_are_missing(models, tmp_path):
 def test_quotes_in_the_script_do_not_break_the_writer(models, tmp_path):
     models["writer"] = [WRITER.replace(BODY, BODY + '\n他说"直接开始"，然后{点发送}')]
     models["checker"] = [OK]
-    main.run_pipeline(tmp_path, "x", mode="lean")
+    main.run_pipeline(tmp_path, "x")
     assert '"直接开始"' in json.loads((tmp_path / "x" / "04_script_v1.json").read_text(encoding="utf-8"))["script"]
 
 

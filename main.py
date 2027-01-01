@@ -43,8 +43,8 @@ def _status(run_dir, stage, state, **extra):
     })
 
 
-def run_pipeline(runs_root="runs", run_id=None, mode="full", trend=None):
-    """mode: "full" = seven agents, "lean" = one writer + one checker.
+def run_pipeline(runs_root="runs", run_id=None, mode="lean", trend=None):
+    """mode: "lean" = one writer + one checker, "full" = the original seven agents.
 
     Pass `trend` to skip the search and work from an existing result.
     """
@@ -53,7 +53,7 @@ def run_pipeline(runs_root="runs", run_id=None, mode="full", trend=None):
     stage = "start"
     try:
         runner = {"full": _run, "lean": _run_lean}[mode]
-        result = runner(run_dir, lambda s, **kw: _status(run_dir, s, "running", **kw), trend)
+        result = runner(run_dir, lambda s, **kw: _status(run_dir, s, "running", mode=mode, **kw), trend)
     except Exception as e:
         current = json.loads((run_dir / "status.json").read_text(encoding="utf-8")) \
             if (run_dir / "status.json").exists() else {}
@@ -64,11 +64,11 @@ def run_pipeline(runs_root="runs", run_id=None, mode="full", trend=None):
             raw_file = run_dir / f"raw_{failed_stage}.txt"
             raw_file.write_text(raw, encoding="utf-8")
             extra["raw_file"] = raw_file.name
-        _status(run_dir, failed_stage, "failed", error=str(e), **extra)
+        _status(run_dir, failed_stage, "failed", mode=mode, error=str(e), **extra)
         raise
     finally:  # a failed run costs money too, so always keep the usage
         save_state(run_dir / "usage.json", {"calls": len(USAGE_LOG), "log": USAGE_LOG})
-    _status(run_dir, "publish", "done", action=result["action"], attempts=result["attempts"])
+    _status(run_dir, "publish", "done", mode=mode, action=result["action"], attempts=result["attempts"])
     return result
 
 
@@ -117,7 +117,7 @@ def _run_lean(run_dir, mark, trend=None):
     ending, banned = profile.get("signature_ending"), profile.get("banned_words", [])
     char_limit = max_script_chars(profile.get("script_length"))
     USAGE_LOG.clear()
-    print(f"\n🚀 FLUX（2 Agent）\n📁 {run_dir}\n")
+    print(f"\n🚀 FLUX\n📁 {run_dir}\n")
 
     print("【搜索】近期真实发生的事...")
     trend = _search(run_dir, mark, trend)
@@ -146,6 +146,8 @@ def _run_lean(run_dir, mark, trend=None):
             break
         previous, problems = script["script"], _rewrite_notes(review)
     mark("publish")
+    if action != "publish":
+        print("  ⚠️ 最后一稿仍未通过质检，发布前请自己看一遍")
     print(f"\n🎉 完成 📁 {run_dir}\n")
     return {"run_dir": str(run_dir), "action": action, "attempts": attempt + 1, "publish": draft["publish"]}
 
@@ -156,7 +158,7 @@ def _run(run_dir, mark, trend=None):
     banned = profile.get("banned_words", [])
     char_limit = max_script_chars(profile.get("script_length"))
     USAGE_LOG.clear()
-    print(f"\n{'='*50}\n🚀 FLUX ULTRA 启动\n📁 {run_dir}\n{'='*50}\n")
+    print(f"\n{'='*50}\n🚀 FLUX（7 Agent）\n📁 {run_dir}\n{'='*50}\n")
 
     print("【1/7】趋势情报官 自动搜索今日趋势...")
     trend = _search(run_dir, mark, trend)
@@ -230,7 +232,7 @@ def _run(run_dir, mark, trend=None):
     _check("多平台物料", validate_publish(publish))
     print("  ✅ 四平台物料完成\n")
 
-    print(f"{'='*50}\n🎉 FLUX ULTRA 完成！\n📁 {run_dir}\n{'='*50}\n")
+    print(f"{'='*50}\n🎉 完成\n📁 {run_dir}\n{'='*50}\n")
 
     for platform, content in publish.get("platforms", {}).items():
         print(f"【{platform}】")
@@ -243,7 +245,7 @@ def _run(run_dir, mark, trend=None):
 
 if __name__ == "__main__":
     try:
-        run_pipeline(mode="lean" if "--lean" in sys.argv[1:] else "full")
+        run_pipeline(mode="full" if "--full" in sys.argv[1:] else "lean")
     except PipelineError as e:
         print(f"  ❌ {e}")
         sys.exit(1)

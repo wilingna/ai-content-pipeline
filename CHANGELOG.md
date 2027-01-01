@@ -1,12 +1,18 @@
 # Changelog · 更新记录
 
-### Unreleased · 未发布
+### v2.0 — 2026-12
+
+**Changed · 调整**
+- **Two agents by default.** One model picks the topic and writes the script and the four posts. A model from a different company checks it. The same code rules decide. In a blind test on three topics the two-agent drafts won two, at about a third of the cost. · 默认改为 2 个 Agent：一个写，一个审
+- The seven-agent version is still available: `python3 main.py --full`. · 7 Agent 版本保留
+- Writing rules from the blind test: start from a real moment, plain speech, steps in the order people actually click, nothing left to fill in. · 根据盲评加入的写作规则
 
 **Added · 新增**
-- `python3 main.py --lean`: an experimental two-agent version. One model writes, a different vendor's model checks, and the same code gate decides. The seven-agent version stays the default. · 实验性的 2 Agent 版本，默认仍是 7 Agent
-- `scripts/compare.py` and a manual "compare" workflow: both versions write the same topics, drafts are shown blind, and cost and time are measured. · 盲评工具：同题对比，隐去来源，记录费用和耗时
-- Writing rules from the first blind test: start from a real moment, plain speech, steps in the order people actually click, nothing left to fill in. · 根据第一次盲评加入的写作规则
-- `usage.json` records the cost of each call and is kept when a run fails. · 记录每次调用的费用，失败的运行也保留
+- `scripts/compare.py` and the "compare" and "reveal" workflows: same topics, drafts shown blind, cost and time measured. · 盲评工具
+- The usage table shows the cost of each call, and usage is kept when a run fails. · 显示每次调用的费用
+
+**Fixed · 修复**
+- The profile could not be saved in the web UI when the closing line was empty. · 结尾语留空时，网页上无法保存档案
 
 ### v1.7 — 2026-12
 

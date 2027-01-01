@@ -1,4 +1,4 @@
-"""End-to-end runs of main.run_pipeline with every agent mocked."""
+"""The original seven-agent version: runs of main.run_pipeline with every agent mocked."""
 import json
 import pytest
 
@@ -50,7 +50,7 @@ def agents(monkeypatch):
 def test_happy_path_writes_every_stage(agents, tmp_path):
     _, reviews = agents
     reviews.append(GOOD_REVIEW)
-    result = main.run_pipeline(runs_root=tmp_path)
+    result = main.run_pipeline(runs_root=tmp_path, mode="full")
     assert result["action"] == "publish" and result["attempts"] == 1
     files = sorted(p.name for p in (tmp_path).glob("*/*.json"))
     assert files == ["01_trend.json", "02_topic.json", "03_structure.json", "04_script_v1.json",
@@ -62,7 +62,7 @@ def test_happy_path_writes_every_stage(agents, tmp_path):
 def test_rejection_triggers_rewrite_with_instruction(agents, tmp_path):
     calls, reviews = agents
     reviews.extend([BAD_REVIEW, GOOD_REVIEW])
-    result = main.run_pipeline(runs_root=tmp_path)
+    result = main.run_pipeline(runs_root=tmp_path, mode="full")
     assert result["attempts"] == 2
     first, second = calls["script"]
     assert first is None
@@ -77,7 +77,7 @@ def test_overlong_script_is_sent_back_by_code(agents, monkeypatch, tmp_path):
     monkeypatch.setattr(main, "run_script_agent", lambda s, r=None: (calls["script"].append(r), next(drafts))[1])
     monkeypatch.setattr(main, "_load_profile", lambda: {
         "signature_ending": "", "banned_words": [], "script_length": "450–750 字（约 2–3 分钟口播）"})
-    result = main.run_pipeline(runs_root=tmp_path)
+    result = main.run_pipeline(runs_root=tmp_path, mode="full")
     assert result["attempts"] == 2
     assert "超过上限 750" in calls["script"][1]
 
@@ -85,7 +85,7 @@ def test_overlong_script_is_sent_back_by_code(agents, monkeypatch, tmp_path):
 def test_stops_after_max_rewrites(agents, tmp_path):
     calls, reviews = agents
     reviews.extend([BAD_REVIEW] * (main.MAX_REWRITE + 1))
-    result = main.run_pipeline(runs_root=tmp_path)
+    result = main.run_pipeline(runs_root=tmp_path, mode="full")
     assert result["attempts"] == main.MAX_REWRITE + 1
     assert result["action"] == "rewrite"
 
@@ -93,7 +93,7 @@ def test_stops_after_max_rewrites(agents, tmp_path):
 def test_bad_topic_fails_fast(agents, monkeypatch, tmp_path):
     monkeypatch.setattr(main, "run_topic_agent", lambda t: {"topic": "only a title"})
     with pytest.raises(main.PipelineError, match="选题"):
-        main.run_pipeline(runs_root=tmp_path)
+        main.run_pipeline(runs_root=tmp_path, mode="full")
     status = json.loads(next(tmp_path.glob("*/status.json")).read_text(encoding="utf-8"))
     assert status["state"] == "failed" and status["stage"] == "topic" and "选题" in status["error"]
 
@@ -119,4 +119,4 @@ def test_incomplete_publish_kit_fails(agents, monkeypatch, tmp_path):
     reviews.append(GOOD_REVIEW)
     monkeypatch.setattr(main, "run_publish_agent", lambda s, t: {"platforms": {"小红书": {"title": "t"}}})
     with pytest.raises(main.PipelineError, match="多平台物料"):
-        main.run_pipeline(runs_root=tmp_path)
+        main.run_pipeline(runs_root=tmp_path, mode="full")

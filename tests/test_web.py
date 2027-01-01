@@ -19,7 +19,9 @@ def client(tmp_path, agents):  # noqa: F811
     profile.write_text(json.dumps({"creator": "x", "content_niche": "AI", "target_audience": "HR",
                                    "tone": "real", "signature_ending": "下期见"}, ensure_ascii=False),
                        encoding="utf-8")
-    app = create_app(runs_root=tmp_path / "runs", profile_path=profile)
+    runs = tmp_path / "runs"
+    app = create_app(runs_root=runs, profile_path=profile,
+                     runner=lambda run_id: main.run_pipeline(runs, run_id, mode="full"))
     return app.test_client(), tmp_path
 
 
@@ -80,11 +82,11 @@ def test_profile_round_trip_and_validation(client):
     c, tmp = client
     assert c.get("/api/profile").get_json()["creator"] == "x"
     assert c.put("/api/profile", json={"creator": ""}).status_code == 400
-    new = {"creator": "会灵那", "content_niche": "AI", "target_audience": "HR", "tone": "真实",
-           "signature_ending": "乾坤未定，下期见。"}
+    new = {"creator": "小林", "content_niche": "AI", "target_audience": "创作者", "tone": "真实",
+           "signature_ending": ""}  # an empty closing line is allowed
     assert c.put("/api/profile", json=new).status_code == 200
     saved = json.loads((tmp / "profile.json").read_text(encoding="utf-8"))
-    assert saved["creator"] == "会灵那"
+    assert saved["creator"] == "小林"
 
 
 def test_page_script_has_no_syntax_errors(tmp_path):
@@ -100,3 +102,15 @@ def test_page_script_has_no_syntax_errors(tmp_path):
     f.write_text(js, encoding="utf-8")
     result = subprocess.run([node, "--check", str(f)], capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
+
+
+def test_web_runs_two_agents_by_default(tmp_path, monkeypatch):
+    from test_pipeline import PUBLISH, TOPIC, TREND
+    from conftest import make_script
+    monkeypatch.setattr(main, "run_trend_agent", lambda past=None: TREND)
+    monkeypatch.setattr(main, "run_writer_agent", lambda *a: {"topic": TOPIC, "script": make_script(), "publish": PUBLISH})
+    monkeypatch.setattr(main, "run_checker_agent", lambda *a: dict(GOOD_REVIEW))
+    c = create_app(runs_root=tmp_path).test_client()
+    run_id = c.post("/api/runs").get_json()["id"]
+    status = wait_done(c, run_id)
+    assert status["state"] == "done" and status["mode"] == "lean"

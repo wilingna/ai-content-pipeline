@@ -18,13 +18,11 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 import main  # noqa: E402
-from agents import all_agents  # noqa: E402
+from agents import all_agents, lean  # noqa: E402
 
 RUNS = ROOT / "runs"
 PROFILE = ROOT / "user_profile.json"
 RUN_ID = re.compile(r"^\d{4}-\d{2}-\d{2}-\d{6}$")
-MODEL_VARS = ["TREND_MODEL", "TOPIC_MODEL", "STRUCTURE_MODEL", "SCRIPT_MODEL", "EMOTION_MODEL",
-              "REVIEW_EDITOR_MODEL", "REVIEW_CRITIC_MODEL", "REVIEW_FINAL_MODEL", "PUBLISH_MODEL"]
 
 _lock = threading.Lock()
 _active = {"id": None}
@@ -60,7 +58,8 @@ def create_app(runs_root=RUNS, profile_path=PROFILE, runner=None):
     def config():
         return jsonify({
             "api_key_set": bool(os.environ.get("OPENROUTER_API_KEY")),
-            "models": {k: all_agents.model_for(k) for k in MODEL_VARS},
+            "models": {"TREND_MODEL": all_agents.model_for("TREND_MODEL"),
+                       **{k: lean._model(k) for k in lean.LEAN_MODELS}},
             "max_rewrite": main.MAX_REWRITE,
         })
 
@@ -71,7 +70,7 @@ def create_app(runs_root=RUNS, profile_path=PROFILE, runner=None):
     @app.put("/api/profile")
     def put_profile():
         data = request.get_json(silent=True)
-        required = ["creator", "content_niche", "target_audience", "tone", "signature_ending"]
+        required = ["creator", "content_niche", "target_audience", "tone"]
         if not isinstance(data, dict) or any(not data.get(k) for k in required):
             return jsonify({"error": f"必须填写: {', '.join(required)}"}), 400
         Path(profile_path).write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -95,7 +94,7 @@ def create_app(runs_root=RUNS, profile_path=PROFILE, runner=None):
             return jsonify({"error": "已有一轮正在运行", "id": _active["id"]}), 409
         run_id = main.new_run_id()
         (runs_root / run_id).mkdir(parents=True, exist_ok=True)
-        main._status(runs_root / run_id, "start", "running")
+        main._status(runs_root / run_id, "start", "running", mode="lean")
         _active["id"] = run_id
 
         def work():

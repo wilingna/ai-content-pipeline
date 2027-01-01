@@ -41,24 +41,6 @@ TOPIC = {
     "payoff": "一套可以照搭的个人知识库组合",
     "selection_reason": "痛点普遍，工具组合思路可迁移",
 }
-STRUCTURE = {
-    "hook": "你收藏的东西，大部分再也不会打开。",
-    "screen_text": "收藏≠学会",
-    "pain": "文章越存越多，要用的时候一篇都找不到。",
-    "promise": "今天用两个工具，搭一个会自己整理的知识库。",
-    "stack": [
-        {"tool": "Obsidian", "strength": "本地 Markdown 笔记，文件在你自己电脑上", "role": "负责存：所有资料的仓库"},
-        {"tool": "Claude", "strength": "长文理解和归纳强", "role": "负责想：总结、打标签、找关联"},
-    ],
-    "steps": ["新建一个 Obsidian 仓库，只建三个文件夹：收件箱、主题、输出",
-              "每周把收件箱里的文章交给 Claude，按固定提示词出摘要和标签",
-              "把摘要放进对应主题，让 Claude 找出和旧笔记的关联"],
-    "payoff": "每篇收藏都变成一条能搜到、能关联的笔记",
-    "cta": "今晚只做第一步：建好三个文件夹。",
-    "facts": ["Obsidian 以本地 Markdown 文件存储笔记"],
-}
-
-
 def script(n, weak=False):
     if weak:
         body = ("【演示第 1 稿】上周我整理资料，整整花了三个小时。\n"
@@ -113,23 +95,13 @@ PUBLISH = {"platforms": {
 def install_fakes():
     drafts, reviews = iter([script(1, weak=True), script(2)]), iter(REVIEWS)
     main.run_trend_agent = lambda past=None: TREND
-    main.run_topic_agent = lambda t: TOPIC
-    main.run_structure_agent = lambda t: STRUCTURE
-    main.run_script_agent = lambda s, r=None: next(drafts)
-    main.run_emotion_agent = lambda s: {**s, "emotion_changes": ["删掉开头铺垫", "结果前移到第一句"]}
-    main.run_review_agent = lambda s: next(reviews)
-    main.run_publish_agent = lambda s, t: PUBLISH
-
-
-# Illustrative rows so the usage table has something to show (not real measurements).
-DEMO_USAGE = [
-    {"model": m, "prompt_tokens": p, "completion_tokens": c, "seconds": sec} for m, p, c, sec in [
-        ("perplexity/sonar", 620, 540, 6.1), ("openai/gpt-5.4", 980, 410, 7.4),
-        ("anthropic/claude-sonnet-4.6", 720, 380, 5.2)]]
+    main.run_writer_agent = lambda trend, previous=None, problems=None: {
+        "topic": TOPIC, "script": next(drafts), "publish": PUBLISH}
+    main.run_checker_agent = lambda s, sources=None: next(reviews)
 
 
 if __name__ == "__main__":
     install_fakes()
     result = main.run_pipeline(runs_root=ROOT / "runs")
-    main.save_state(Path(result["run_dir"]) / "usage.json", {"calls": len(DEMO_USAGE), "log": DEMO_USAGE})
+    (Path(result["run_dir"]) / "usage.json").unlink()  # nothing was called, so there is no usage to show
     print(f"Demo run written to {result['run_dir']}")

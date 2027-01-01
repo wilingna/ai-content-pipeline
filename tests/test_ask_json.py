@@ -113,7 +113,7 @@ def test_failed_stage_saves_raw_reply(monkeypatch, tmp_path):
         "hot_angle": "x", "audience_anxiety": ["y"], "candidate_topics": [{"title": "t"}]})
     monkeypatch.setattr(main, "run_topic_agent", broken)
     with pytest.raises(ModelOutputError):
-        main.run_pipeline(runs_root=tmp_path)
+        main.run_pipeline(runs_root=tmp_path, mode="full")
     run = next(tmp_path.iterdir())
     status = json.loads((run / "status.json").read_text(encoding="utf-8"))
     assert status["raw_file"] == "raw_topic.txt"
