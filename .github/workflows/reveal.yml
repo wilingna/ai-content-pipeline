@@ -1,0 +1,40 @@
+name: reveal
+
+# Manual only: after choosing from a "compare" run, show which version wrote each draft,
+# what it cost and how long it took. Calls no model and costs nothing.
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Number at the end of the compare run's address
+        required: true
+      picks:
+        description: Your choice per topic, for example "B A tie"
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  reveal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: answers-open-after-choosing
+          path: compare/
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+      - name: Show the answers
+        run: |
+          read -ra choices <<< "$PICKS"
+          python3 scripts/compare.py reveal "$(dirname "$(ls compare/*/key.json)")" "${choices[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
+        env:
+          PICKS: ${{ inputs.picks }}

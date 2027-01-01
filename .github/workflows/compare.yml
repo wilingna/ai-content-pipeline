@@ -1,0 +1,46 @@
+name: compare
+
+# Manual only: Actions tab -> "compare" -> Run workflow.
+# Runs the seven-agent and two-agent versions on the same topics and shows the drafts blind.
+# Needs a repository secret named OPENROUTER_API_KEY. Calls real models and costs OpenRouter credit.
+on:
+  workflow_dispatch:
+    inputs:
+      topics:
+        description: How many topics
+        type: choice
+        options: ["1", "2", "3", "4", "5"]
+        default: "3"
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Run both versions
+        # The normal log would show which version wrote what, so it goes to a file.
+        run: |
+          if [ -z "$OPENROUTER_API_KEY" ]; then echo "::error::Add a repository secret named OPENROUTER_API_KEY first"; exit 1; fi
+          mkdir -p compare
+          code=0
+          python3 scripts/compare.py run --topics "$TOPICS" --max-cost 3 > compare/log.txt 2>&1 || code=$?
+          tail -n 8 compare/log.txt | grep -E '完成|失败|Error|error|上限' || true
+          cat compare/*/blind.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+          exit $code
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          TOPICS: ${{ inputs.topics }}
+          PYTHONUNBUFFERED: "1"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: answers-open-after-choosing
+          path: compare/
