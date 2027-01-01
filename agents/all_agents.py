@@ -254,6 +254,15 @@ TOOL_RULES = """工具具体化规则：凡涉及工具操作，必须说出真�
 如果是多个工具的组合，要讲清楚每个工具在系统里负责哪一环、它们怎么接起来——像 AI 架构师一样讲组合思路。"""
 
 
+SPOKEN_RULES = """口播和步骤规则（来自创作者盲评时的选择）：
+- 从普通人真会遇到的场景开头，说中具体的难受：什么时候、正在做什么、卡在哪；不用"很多人效率低"这种概括
+- 像当面教朋友：说大白话，长句拆开，专业词第一次出现就用一句话解释，解释不了就不用
+- 步骤按人真正的操作顺序写：先打开什么、点哪里、贴什么、看到什么算成功；一步只做一件事
+- 需要复制的提示词写成一两句能直接念出来的话；不念代码、不念命令行
+- 一条只讲一个主线，步骤不超过 5 步；每一步都要让人觉得"我现在就能试"
+- 成稿必须能直接念：不留待补内容、录制说明、括号备注或代码块"""
+
+
 def _profile_extras(profile):
     exp = profile.get("real_experiences") or []
     exp_text = "\n".join(f"- {x}" for x in exp) if exp else "（暂无，禁止虚构）"
@@ -396,6 +405,8 @@ def run_script_agent(structure, rewrite_instruction=None):
 {TOOL_RULES}
 {_tool_rule(profile)}
 
+{SPOKEN_RULES}
+
 其他要求：
 - 每句不超过 20 字，口语化，像和朋友说话；不说"原来如此""说白了就一句话"这类套话
 - {_ending_rule(profile)}
@@ -430,6 +441,8 @@ def run_emotion_agent(script):
 2. 删掉重复、空话和"原来如此"式套话，信息密度优先
 3. 保留所有工具名、"为什么用它"的说明和具体操作步骤，不能模糊化
 4. 不新增任何事实、经历或数据
+   同时遵守：
+{SPOKEN_RULES}
 5. {_ending_rule(profile)}
 6. 严禁出现：{', '.join(profile.get('banned_words') or [])}
 

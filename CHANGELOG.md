@@ -5,6 +5,7 @@
 **Added · 新增**
 - `python3 main.py --lean`: an experimental two-agent version. One model writes, a different vendor's model checks, and the same code gate decides. The seven-agent version stays the default. · 实验性的 2 Agent 版本，默认仍是 7 Agent
 - `scripts/compare.py` and a manual "compare" workflow: both versions write the same topics, drafts are shown blind, and cost and time are measured. · 盲评工具：同题对比，隐去来源，记录费用和耗时
+- Writing rules from the first blind test: start from a real moment, plain speech, steps in the order people actually click, nothing left to fill in. · 根据第一次盲评加入的写作规则
 - `usage.json` records the cost of each call and is kept when a run fails. · 记录每次调用的费用，失败的运行也保留
 
 ### v1.7 — 2026-12

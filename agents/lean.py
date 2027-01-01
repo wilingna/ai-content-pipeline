@@ -74,6 +74,8 @@ def run_writer_agent(trend, previous=None, problems=None):
 
 {base.TOOL_RULES}
 
+{base.SPOKEN_RULES}
+
 口播稿要求：
 - 长度 {length}
 - 每句不超过 20 字，每句一行，像和朋友说话；没有空话、套话和重复
@@ -127,12 +129,13 @@ def run_checker_agent(script, sources=None):
 - 信息密度：没有废话、重复、套话
 - 可应用：2 分＝工具有真名、说了为什么用它、步骤能照做；1 分＝缺一样；0 分＝"扔给AI"这类空话
 - 架构思路：观众能把这个思路用到别处
-- 风格：符合创作者风格
+- 风格：像和朋友说话，场景真实，专业词有解释，符合创作者风格
 
 二、找硬伤，没有就留空数组：
 - vague_tool_issues：看完仍不知道用什么、怎么做的句子
 - fabricated_claims：真实经历里没有的第一人称经历、测试或数据；信源不支持、也不是常识的产品信息
 - drop_points：观众会划走的地方
+- vague_tool_issues 里同时列出：步骤顺序和实际操作对不上、念不出来的代码或命令、还没补完的占位内容
 - tool_access_issues：海外工具没说明使用条件
 
 三、裁决：开头抓力或可应用低于 1.5、有 vague_tool_issues、有 fabricated_claims、总分低于 7，任一成立就 passed: false。
